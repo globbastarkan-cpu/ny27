@@ -198,6 +198,24 @@
     .icon-btn:hover { background: rgba(255, 213, 107, 0.25); }
     .icon-btn:active { transform: scale(0.95); }
 
+    .vol-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 12px;
+      padding: 6px 10px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      text-shadow: var(--text-shadow);
+    }
+
+    .vol-slider {
+      width: 78px;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+
     .open-panel {
       position: relative;
       z-index: 10;
@@ -517,6 +535,7 @@
     @media (max-width: 640px) {
       .app { padding: 36px 12px 16px; }
       .hint-box { height: 112px; }
+      .vol-slider { width: 62px; }
     }
   </style>
 </head>
@@ -545,6 +564,9 @@
     <div class="timeout-hint">Нажми, чтобы пропустить</div>
   </div>
 
+  <!-- Фоновый плеер из 10 песен -->
+  <audio id="bgMusic" preload="none" onended="nextTrack(true)" onerror="skipMissingTrack()"></audio>
+
   <div class="app">
     <header>
       <div class="brand">
@@ -554,7 +576,11 @@
       <div class="header-actions">
         <span class="counter" id="counter">0 / 100</span>
         <button type="button" class="icon-btn" id="musicBtn" onclick="toggleMusic()">🎶 Фон</button>
-        <button type="button" class="icon-btn" id="trackBtn" onclick="cycleMusicTrack()">🎵 Камин</button>
+        <button type="button" class="icon-btn" id="trackBtn" onclick="nextTrack(false)">⏭ 1/10</button>
+        <label class="vol-wrap" title="Громкость фоновой музыки">
+          <span id="volIcon">🔉</span>
+          <input type="range" class="vol-slider" id="volSlider" min="0" max="100" value="35" oninput="setMusicVolume(this.value)" />
+        </label>
         <button type="button" class="icon-btn" id="soundBtn" onclick="toggleSound()">🔊 Звук</button>
       </div>
     </header>
@@ -612,6 +638,19 @@
   </div>
 
   <script>
+    const PLAYLIST = [
+      "track1.mp3",
+      "track2.mp3",
+      "track3.mp3",
+      "track4.mp3",
+      "track5.mp3",
+      "track6.mp3",
+      "track7.mp3",
+      "track8.mp3",
+      "track9.mp3",
+      "track10.mp3"
+    ];
+
     const QUESTIONS = [
       // История (20)
       { cat: "История", q: "В каком году распался СССР?", a: "1991" },
@@ -800,166 +839,106 @@
     let musicEnabled = true;
     let musicDucked = false;
     let trackIndex = 0;
-    let musicTimerId = null;
-    let musicStep = 0;
+    let failedAttempts = 0;
+    let musicVolume = 0.35;
     let audioCtx = null;
-    let musicBus = null;
 
-    // 3 вариации ненавязчивого новогоднего эмбиента (частоты в Гц)
-    const MUSIC_TRACKS = [
-      {
-        name: "Камин",
-        tempoMs: 920,
-        wave: "sine",
-        bellWave: "triangle",
-        gain: 0.032,
-        pattern: [
-          [261.63, 392.00, 659.25],
-          [293.66, 440.00, 587.33],
-          [246.94, 392.00, 523.25],
-          [220.00, 329.63, 493.88],
-          [261.63, 392.00, 783.99],
-          [293.66, 440.00, 659.25],
-          [246.94, 392.00, 587.33],
-          [196.00, 293.66, 523.25]
-        ]
-      },
-      {
-        name: "Лоу-фай",
-        tempoMs: 1120,
-        wave: "triangle",
-        bellWave: "sine",
-        gain: 0.026,
-        pattern: [
-          [220.00, 329.63, 523.25],
-          [196.00, 293.66, 493.88],
-          [174.61, 261.63, 440.00],
-          [196.00, 293.66, 587.33],
-          [220.00, 329.63, 659.25],
-          [246.94, 369.99, 587.33],
-          [196.00, 293.66, 493.88],
-          [164.81, 246.94, 440.00]
-        ]
-      },
-      {
-        name: "Снежок",
-        tempoMs: 1380,
-        wave: "sine",
-        bellWave: "sine",
-        gain: 0.022,
-        pattern: [
-          [261.63, 523.25],
-          [329.63, 783.99],
-          [293.66, 587.33],
-          [392.00, 880.00],
-          [246.94, 493.88],
-          [329.63, 659.25],
-          [220.00, 440.00],
-          [293.66, 783.99]
-        ]
+    try {
+      const savedVol = localStorage.getItem("ny_blitz_music_vol");
+      if (savedVol !== null) {
+        musicVolume = Math.min(1, Math.max(0, Number(savedVol)));
       }
-    ];
+    } catch (e) {}
+
+    function syncVolumeUI() {
+      const slider = document.getElementById("volSlider");
+      const icon = document.getElementById("volIcon");
+      if (slider) slider.value = Math.round(musicVolume * 100);
+      if (icon) icon.textContent = musicVolume === 0 ? "🔇" : musicVolume < 0.5 ? "🔉" : "🔊";
+      applyMusicVolume();
+    }
+
+    function applyMusicVolume() {
+      const audio = document.getElementById("bgMusic");
+      if (!audio) return;
+      audio.volume = musicEnabled ? (musicDucked ? musicVolume * 0.15 : musicVolume) : 0;
+    }
+
+    function setMusicVolume(val) {
+      musicVolume = Math.min(1, Math.max(0, Number(val) / 100));
+      try {
+        localStorage.setItem("ny_blitz_music_vol", String(musicVolume));
+      } catch (e) {}
+      syncVolumeUI();
+    }
+
+    function updateTrackLabel() {
+      const btn = document.getElementById("trackBtn");
+      if (btn) btn.textContent = `⏭ ${trackIndex + 1}/${PLAYLIST.length}`;
+    }
+
+    function loadAndPlayTrack(autoplay = true) {
+      const audio = document.getElementById("bgMusic");
+      if (!audio || !PLAYLIST.length) return;
+      updateTrackLabel();
+      audio.src = PLAYLIST[trackIndex];
+      applyMusicVolume();
+      if (autoplay && musicEnabled) {
+        const p = audio.play();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      }
+    }
+
+    function skipMissingTrack() {
+      failedAttempts += 1;
+      if (failedAttempts >= PLAYLIST.length) {
+        failedAttempts = 0;
+        return;
+      }
+      trackIndex = (trackIndex + 1) % PLAYLIST.length;
+      loadAndPlayTrack(true);
+    }
+
+    function nextTrack(fromEnded) {
+      if (!fromEnded) failedAttempts = 0;
+      trackIndex = (trackIndex + 1) % PLAYLIST.length;
+      loadAndPlayTrack(musicEnabled);
+    }
+
+    function toggleMusic() {
+      musicEnabled = !musicEnabled;
+      document.getElementById("musicBtn").textContent = musicEnabled ? "🎶 Фон" : "🎶 Тихо";
+      const audio = document.getElementById("bgMusic");
+      if (!audio) return;
+      if (musicEnabled) {
+        failedAttempts = 0;
+        if (!audio.src) {
+          loadAndPlayTrack(true);
+        } else {
+          applyMusicVolume();
+          const p = audio.play();
+          if (p && typeof p.catch === "function") p.catch(() => {});
+        }
+      } else {
+        audio.pause();
+      }
+    }
 
     function getAudioCtx() {
       try {
-        if (!soundEnabled && !musicEnabled) return null;
+        if (!soundEnabled) return null;
         if (!audioCtx) {
           const AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return null;
           audioCtx = new AC();
-        }
-        if (!musicBus && audioCtx) {
-          musicBus = audioCtx.createGain();
-          musicBus.gain.value = 1;
-          musicBus.connect(audioCtx.destination);
         }
         if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
         return audioCtx;
       } catch (e) { return null; }
     }
 
-    function updateMusicDucking() {
-      if (!musicBus || !audioCtx) return;
-      const target = (!musicEnabled || musicDucked) ? 0.0001 : 1;
-      try {
-        musicBus.gain.setTargetAtTime(target, audioCtx.currentTime, 0.18);
-      } catch (e) {}
-    }
-
-    function playAmbientNote(freq, duration, type, vol) {
-      try {
-        const ctx = getAudioCtx();
-        if (!ctx || !musicBus || !musicEnabled) return;
-        const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, now);
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(vol, now + 0.14);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-        osc.connect(gain);
-        gain.connect(musicBus);
-        osc.start(now);
-        osc.stop(now + duration + 0.05);
-      } catch (e) {}
-    }
-
-    function startMusicLoop() {
-      stopMusicLoop();
-      if (!musicEnabled) return;
-      const track = MUSIC_TRACKS[trackIndex];
-      const tick = () => {
-        if (!musicEnabled) return;
-        const chord = track.pattern[musicStep % track.pattern.length];
-        chord.forEach((freq, idx) => {
-          const isBell = idx === chord.length - 1;
-          const vol = isBell ? track.gain * 0.42 : track.gain;
-          const dur = isBell ? 1.4 : (track.tempoMs / 1000) * 1.9;
-          const wave = isBell ? track.bellWave : track.wave;
-          setTimeout(() => playAmbientNote(freq, dur, wave, vol), idx * 140);
-        });
-        musicStep += 1;
-      };
-      tick();
-      musicTimerId = setInterval(tick, track.tempoMs);
-    }
-
-    function stopMusicLoop() {
-      if (musicTimerId) {
-        clearInterval(musicTimerId);
-        musicTimerId = null;
-      }
-    }
-
-    function toggleMusic() {
-      musicEnabled = !musicEnabled;
-      document.getElementById("musicBtn").textContent = musicEnabled ? "🎶 Фон" : "🎶 Тихо";
-      if (musicEnabled) {
-        getAudioCtx();
-        updateMusicDucking();
-        startMusicLoop();
-      } else {
-        updateMusicDucking();
-        stopMusicLoop();
-      }
-    }
-
-    function cycleMusicTrack() {
-      trackIndex = (trackIndex + 1) % MUSIC_TRACKS.length;
-      const track = MUSIC_TRACKS[trackIndex];
-      document.getElementById("trackBtn").textContent = "🎵 " + track.name;
-      musicStep = 0;
-      if (musicEnabled) {
-        getAudioCtx();
-        updateMusicDucking();
-        startMusicLoop();
-      }
-    }
-
     function playTone(freq, duration, type = "sine", vol = 0.08) {
       try {
-        if (!soundEnabled) return;
         const ctx = getAudioCtx();
         if (!ctx) return;
         const osc = ctx.createOscillator();
@@ -1057,7 +1036,7 @@
       const overlay = document.getElementById("timeoutOverlay");
       const video = document.getElementById("timeoutVideo");
       musicDucked = true;
-      updateMusicDucking();
+      applyMusicVolume();
       if (!overlay || !video) {
         document.getElementById("answerBox").classList.remove("hidden");
         return;
@@ -1083,15 +1062,23 @@
       }
       if (overlay) overlay.classList.add("hidden");
       musicDucked = false;
-      updateMusicDucking();
+      applyMusicVolume();
       document.getElementById("answerBox").classList.remove("hidden");
       playRevealSound();
     }
 
     function startGame() {
       getAudioCtx();
-      updateMusicDucking();
-      if (musicEnabled && !musicTimerId) startMusicLoop();
+      syncVolumeUI();
+      const audio = document.getElementById("bgMusic");
+      if (musicEnabled && audio && audio.paused) {
+        failedAttempts = 0;
+        if (!audio.src) loadAndPlayTrack(true);
+        else {
+          const p = audio.play();
+          if (p && typeof p.catch === "function") p.catch(() => {});
+        }
+      }
       deck = shuffle(QUESTIONS);
       currentIndex = -1;
       document.getElementById("startScreen").classList.add("hidden");
@@ -1212,6 +1199,9 @@
 
       startTimer();
     }
+
+    syncVolumeUI();
+    updateTrackLabel();
   </script>
 </body>
 </html>
