@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Отвечай или пей — Новогодний Блиц</title>
+  <style>
+    :root {
+      --gold: #ffd56b;
+      --red: #ff4757;
+      --green: #00e676;
+      --yellow: #ffea00;
+      --text: #ffffff;
+      --text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95), 0 0 18px rgba(0, 0, 0, 0.9), 0 0 32px rgba(0, 0, 0, 0.75);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      width: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      color: var(--text);
+      background: #070b14;
+      overflow-x: hidden;
+    }
+
+    /* Фоновое видео: bg.mp4 (с постером photo1.jpg) */
+    .bg-photo-layer {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .bg-photo-layer video,
+    .bg-photo-layer img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      filter: contrast(1.04) saturate(1.08);
+    }
+
+    .bg-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      background: radial-gradient(circle at center, rgba(0, 0, 0, 0.08) 40%, rgba(0, 0, 0, 0.48) 100%);
+    }
+
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Новогодняя мигающая гирлянда сверху */
+    .garland {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 36px;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 25;
+      overflow: hidden;
+    }
+
+    .garland::before {
+      content: "";
+      position: absolute;
+      top: 4px;
+      left: -2%;
+      width: 104%;
+      height: 2px;
+      background: rgba(20, 25, 30, 0.7);
+      border-radius: 50%;
+    }
+
+    .bulb {
+      position: relative;
+      top: 6px;
+      width: 11px;
+      height: 16px;
+      border-radius: 50% 50% 60% 60%;
+      animation: twinkle 1.8s infinite alternate ease-in-out;
+    }
+
+    .bulb::before {
+      content: "";
+      position: absolute;
+      top: -4px;
+      left: 3px;
+      width: 5px;
+      height: 5px;
+      background: #222;
+      border-radius: 2px;
+    }
+
+    .bulb.gold { background: #ffd56b; box-shadow: 0 0 12px #ffd56b, 0 0 24px #ffaa00; animation-delay: 0s; }
+    .bulb.red { background: #ff4757; box-shadow: 0 0 12px #ff4757, 0 0 24px #ff1e38; animation-delay: 0.45s; }
+    .bulb.green { background: #00e676; box-shadow: 0 0 12px #00e676, 0 0 24px #00c853; animation-delay: 0.9s; }
+    .bulb.blue { background: #38bdf8; box-shadow: 0 0 12px #38bdf8, 0 0 24px #0284c7; animation-delay: 1.35s; }
+    .bulb.pink { background: #f472b6; box-shadow: 0 0 12px #f472b6, 0 0 24px #db2777; animation-delay: 0.65s; }
+
+    @keyframes twinkle {
+      0% { opacity: 0.35; transform: scale(0.88); }
+      100% { opacity: 1; transform: scale(1.12); }
+    }
+
+    .app {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 1040px;
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 40px 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    header {
+      position: relative;
+      z-index: 15;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 4px 6px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 1.2rem;
+      text-shadow: var(--text-shadow);
+    }
+
+    .garland-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 14px var(--gold), 0 0 24px var(--red);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .counter {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--gold);
+      text-shadow: var(--text-shadow);
+    }
+
+    .icon-btn {
+      position: relative;
+      z-index: 20;
+      background: rgba(0, 0, 0, 0.35);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-shadow: var(--text-shadow);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover { background: rgba(255, 213, 107, 0.25); }
+    .icon-btn:active { transform: scale(0.95); }
+
+    .open-panel {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 4px;
+    }
+
+    .hidden { display: none !important; }
+
+    .start-screen {
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+
+    .start-inner {
+      max-width: 720px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .start-badge {
+      display: inline-flex;
+      align-self: center;
+      gap: 8px;
+      color: var(--gold);
+      font-weight: 900;
+      font-size: 1rem;
+      letter-spacing: 0.6px;
+      text-shadow: var(--text-shadow);
+    }
+
+    .start-title {
+      margin: 0;
+      font-size: clamp(2.4rem, 6vw, 4.2rem);
+      font-weight: 900;
+      line-height: 1.05;
+      color: #fff;
+      text-shadow: var(--text-shadow);
+    }
+
+    .start-sub {
+      margin: 0;
+      font-size: clamp(1.08rem, 2.4vw, 1.35rem);
+      font-weight: 600;
+      color: #fff;
+      line-height: 1.45;
+      text-shadow: var(--text-shadow);
+    }
+
+    .rules-box {
+      text-align: left;
+      font-size: clamp(1rem, 2vw, 1.18rem);
+      font-weight: 600;
+      line-height: 1.7;
+      color: #fff;
+      text-shadow: var(--text-shadow);
+      padding: 8px 14px;
+      margin: 0 auto;
+    }
+
+    .btn {
+      position: relative;
+      z-index: 15;
+      border: none;
+      border-radius: 16px;
+      padding: 14px 20px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+      color: #fff;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .btn:hover { filter: brightness(1.08); }
+    .btn:active { transform: scale(0.96); }
+
+    .btn-play-mega {
+      width: 100%;
+      max-width: 420px;
+      align-self: center;
+      padding: 18px 28px;
+      font-size: clamp(1.35rem, 3vw, 1.8rem);
+      letter-spacing: 0.8px;
+      background: linear-gradient(135deg, #e11d48 0%, #f59e0b 55%, #16a34a 100%);
+    }
+
+    .btn-secondary { background: rgba(10, 16, 30, 0.55); }
+    .btn-gold { background: linear-gradient(135deg, #fde047, #f59e0b); color: #0b0f1a; text-shadow: none; }
+    .btn-green { background: linear-gradient(135deg, #22c55e, #0ea5e9); }
+
+    .q-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .cat-pill {
+      font-size: 1.08rem;
+      font-weight: 900;
+      color: var(--gold);
+      text-shadow: var(--text-shadow);
+    }
+
+    .timer-badge {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: var(--text-shadow);
+    }
+
+    .q-center {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 12px 0;
+    }
+
+    .hint-box {
+      width: 100%;
+      max-width: 420px;
+      height: 140px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.9));
+    }
+
+    .question-text {
+      margin: 0;
+      max-width: 880px;
+      text-align: center;
+      font-size: clamp(1.6rem, 4.2vw, 2.8rem);
+      font-weight: 900;
+      line-height: 1.25;
+      color: #ffffff;
+      text-shadow: var(--text-shadow);
+    }
+
+    .timer-wrap {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .timer-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+
+    .timer-status {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: var(--text-shadow);
+    }
+
+    .timer-num {
+      font-size: clamp(2.5rem, 5.5vw, 3.8rem);
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: var(--green);
+      text-shadow: var(--text-shadow);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 100%;
+      border-radius: 999px;
+      background: var(--green);
+      transition: width 0.2s linear, background-color 0.25s ease;
+    }
+
+    .answer-box {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 16px;
+      text-align: center;
+      background: rgba(0, 0, 0, 0.42);
+    }
+
+    .answer-label {
+      font-size: 0.9rem;
+      font-weight: 900;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: #86efac;
+      text-shadow: var(--text-shadow);
+      margin-bottom: 4px;
+    }
+
+    .answer-value {
+      font-size: clamp(1.6rem, 3.8vw, 2.5rem);
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: var(--text-shadow);
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .controls .next-btn {
+      grid-column: 1 / -1;
+      padding: 16px 22px;
+      font-size: 1.2rem;
+    }
+
+    .controls .reset-btn {
+      grid-column: 1 / -1;
+      padding: 11px 16px;
+      font-size: 0.95rem;
+    }
+
+    .pulse-danger {
+      animation: pulseRed 0.45s infinite alternate;
+    }
+
+    @keyframes pulseRed {
+      from { transform: scale(1); }
+      to { transform: scale(1.1); }
+    }
+
+    /* Оверлей анимации cheers.webm при истечении таймера */
+    .timeout-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.88);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 18px;
+      cursor: pointer;
+    }
+
+    .timeout-overlay video {
+      width: min(92vw, 720px);
+      max-height: 74vh;
+      border-radius: 20px;
+      object-fit: contain;
+      box-shadow: 0 0 40px rgba(255, 213, 107, 0.35);
+    }
+
+    .timeout-caption {
+      font-size: clamp(1.3rem, 3.6vw, 2.1rem);
+      font-weight: 900;
+      color: var(--gold);
+      text-shadow: var(--text-shadow);
+      text-align: center;
+    }
+
+    .timeout-hint {
+      font-size: 0.9rem;
+      color: #cbd5e1;
+      text-shadow: var(--text-shadow);
+    }
+
+    /* Анимация случайной фразы при нажатии «Показать ответ» */
+    .flirt-toast {
+      position: fixed;
+      top: 18%;
+      left: 50%;
+      z-index: 55;
+      transform: translate(-50%, -20%) scale(0.7);
+      pointer-events: none;
+      padding: 14px 26px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(225, 29, 72, 0.94), rgba(245, 158, 11, 0.94));
+      color: #fff;
+      font-size: clamp(1.2rem, 3.4vw, 2rem);
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      text-align: center;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65), 0 0 28px rgba(255, 213, 107, 0.6);
+      opacity: 0;
+      animation: flirtPop 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes flirtPop {
+      0% { opacity: 0; transform: translate(-50%, 16px) scale(0.65) rotate(-4deg); }
+      16% { opacity: 1; transform: translate(-50%, -6px) scale(1.08) rotate(2deg); }
+      75% { opacity: 1; transform: translate(-50%, -14px) scale(1) rotate(-1deg); }
+      100% { opacity: 0; transform: translate(-50%, -44px) scale(0.92) rotate(0deg); }
+    }
+
+    @media (max-width: 640px) {
+      .app { padding: 36px 12px 16px; }
+      .hint-box { height: 112px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-photo-layer">
+    <video autoplay loop muted playsinline poster="photo1.jpg">
+      <source src="bg.mp4" type="video/mp4" />
+    </video>
+  </div>
+  <div class="bg-vignette"></div>
+  <canvas id="snowCanvas"></canvas>
+
+  <div class="garland" aria-hidden="true">
+    <span class="bulb gold"></span><span class="bulb red"></span><span class="bulb green"></span><span class="bulb blue"></span><span class="bulb pink"></span>
+    <span class="bulb gold"></span><span class="bulb red"></span><span class="bulb green"></span><span class="bulb blue"></span><span class="bulb pink"></span>
+    <span class="bulb gold"></span><span class="bulb red"></span><span class="bulb green"></span><span class="bulb blue"></span><span class="bulb pink"></span>
+    <span class="bulb gold"></span><span class="bulb red"></span><span class="bulb green"></span><span class="bulb blue"></span>
+  </div>
+
+  <!-- Оверлей анимации при истечении таймера -->
+  <div class="timeout-overlay hidden" id="timeoutOverlay" onclick="closeTimeoutOverlay()">
+    <div class="timeout-caption">🍻 ВРЕМЯ ВЫШЛО — ПЬЁМ!</div>
+    <video id="timeoutVideo" playsinline preload="auto">
+      <source src="cheers.webm" type="video/webm" />
+    </video>
+    <div class="timeout-hint">Нажми, чтобы пропустить</div>
+  </div>
+
+  <div class="app">
+    <header>
+      <div class="brand">
+        <span class="garland-dot" id="garlandDot"></span>
+        <span>🎄 Отвечай или пей</span>
+      </div>
+      <div class="header-actions">
+        <span class="counter" id="counter">0 / 100</span>
+        <button type="button" class="icon-btn" id="musicBtn" onclick="toggleMusic()">🎶 Фон</button>
+        <button type="button" class="icon-btn" id="trackBtn" onclick="cycleMusicTrack()">🎵 Камин</button>
+        <button type="button" class="icon-btn" id="soundBtn" onclick="toggleSound()">🔊 Звук</button>
+      </div>
+    </header>
+
+    <section class="open-panel start-screen" id="startScreen">
+      <div class="start-inner">
+        <div class="start-badge">✨ НОВОГОДНИЙ БЛИЦ • 100 ВОПРОСОВ</div>
+        <h1 class="start-title">Отвечай или пей</h1>
+        <p class="start-sub">
+          История, Brawl Stars, Clash Royale, столицы и наука со случайным таймером от 10 до 30 секунд.
+        </p>
+        <div class="rules-box">
+          ❄️ Случайный таймер от 10 до 30 секунд на каждый вопрос.<br />
+          🎄 Визуальная SVG-подсказка к каждой категории.<br />
+          🚨 На последних 5 секундах включается тревожный сигнал.<br />
+          🍻 Не успел или ошибся — пьёшь штраф!
+        </div>
+        <button type="button" class="btn btn-play-mega" onclick="startGame()">🎄 ИГРАТЬ</button>
+      </div>
+    </section>
+
+    <section class="open-panel hidden" id="gameScreen">
+      <div class="q-top">
+        <span class="cat-pill" id="catPill">Категория</span>
+        <span class="timer-badge" id="totalTimeBadge">Таймер: -- с</span>
+      </div>
+
+      <div class="q-center">
+        <div class="hint-box" id="hintBox"></div>
+        <h2 class="question-text" id="questionText">Загрузка вопроса...</h2>
+      </div>
+
+      <div class="timer-wrap">
+        <div class="timer-top">
+          <span class="timer-status" id="timerStatus">Идёт отсчёт</span>
+          <span class="timer-num" id="timerNum">20</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+      </div>
+
+      <div class="answer-box hidden" id="answerBox">
+        <div class="answer-label">Правильный ответ</div>
+        <div class="answer-value" id="answerValue"></div>
+      </div>
+
+      <div class="controls">
+        <button type="button" class="btn btn-secondary" id="pauseBtn" onclick="togglePause()">⏸ Пауза</button>
+        <button type="button" class="btn btn-gold" id="revealBtn" onclick="revealAnswer(true)">👁 Показать ответ</button>
+        <button type="button" class="btn btn-green next-btn" id="nextBtn" onclick="nextQuestion()">➡️ Следующий вопрос</button>
+        <button type="button" class="btn btn-secondary reset-btn" onclick="resetGame()">🔄 Сбросить колоду</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      // История (20)
+      { cat: "История", q: "В каком году распался СССР?", a: "1991" },
+      { cat: "История", q: "В каком году началась Вторая мировая война?", a: "1939" },
+      { cat: "История", q: "В каком году закончилась Вторая мировая война?", a: "1945" },
+      { cat: "История", q: "В каком году Юрий Гагарин полетел в космос?", a: "1961" },
+      { cat: "История", q: "В каком году пал Берлин?", a: "1945" },
+      { cat: "История", q: "В каком году рухнула Берлинская стена?", a: "1989" },
+      { cat: "История", q: "В каком году произошло Крещение Руси?", a: "988" },
+      { cat: "История", q: "В каком году началась Первая мировая война?", a: "1914" },
+      { cat: "История", q: "В каком году был подписан Версальский мирный договор?", a: "1919" },
+      { cat: "История", q: "В каком году Колумб впервые достиг берегов Америки?", a: "1492" },
+      { cat: "История", q: "В каком году произошла Куликовская битва?", a: "1380" },
+      { cat: "История", q: "В каком году началась Великая Отечественная война?", a: "1941" },
+      { cat: "История", q: "В каком году в России отменили крепостное право?", a: "1861" },
+      { cat: "История", q: "В каком году произошла Октябрьская революция?", a: "1917" },
+      { cat: "История", q: "В каком году человек впервые высадился на Луну?", a: "1969" },
+      { cat: "История", q: "В каком году затонул «Титаник»?", a: "1912" },
+      { cat: "История", q: "В каком году произошла авария на Чернобыльской АЭС?", a: "1986" },
+      { cat: "История", q: "В каком году по легенде был основан Рим?", a: "753 до н. э." },
+      { cat: "История", q: "В каком году завершилась холодная война?", a: "1991" },
+      { cat: "История", q: "В каком году началась Французская революция?", a: "1789" },
+
+      // Brawl Stars (20)
+      { cat: "Brawl Stars", q: "В каком году состоялся глобальный релиз Brawl Stars?", a: "2018" },
+      { cat: "Brawl Stars", q: "Какая студия разработала Brawl Stars?", a: "Supercell" },
+      { cat: "Brawl Stars", q: "Как называется режим, где нужно собирать кристаллы в центре карты?", a: "Захват кристаллов (Gem Grab)" },
+      { cat: "Brawl Stars", q: "Как называется режим «царь горы» 3 на 3, где нужно удерживать зоны?", a: "Горячая зона (Hot Zone)" },
+      { cat: "Brawl Stars", q: "Как называется футбольный режим 3 на 3 в Brawl Stars?", a: "Броулбол (Brawl Ball)" },
+      { cat: "Brawl Stars", q: "Как называется режим выживания на 10 игроков?", a: "Столкновение (Showdown)" },
+      { cat: "Brawl Stars", q: "Как называется режим, в котором нужно уничтожить вражеский сейф?", a: "Ограбление (Heist)" },
+      { cat: "Brawl Stars", q: "Как называется усиление бойца, которое заряжается отдельной кнопкой и прокачивает ульту?", a: "Гиперзаряд (Hypercharge)" },
+      { cat: "Brawl Stars", q: "Сколько игроков в одной команде в стандартных режимах 3 на 3?", a: "3" },
+      { cat: "Brawl Stars", q: "Как называется валюта для открытия бойцов на Дороге Старр?", a: "Кредиты (Credits)" },
+      { cat: "Brawl Stars", q: "Какой боец из Brawl Stars с помощью ульты прыгает всем своим телом?", a: "Эль Примо (El Primo)" },
+      { cat: "Brawl Stars", q: "Какой класс бойцов отвечает за дальний снайперский урон?", a: "Стрелки (Marksmen)" },
+      { cat: "Brawl Stars", q: "В каком месяце 2018 года вышел глобальный релиз Brawl Stars?", a: "Декабрь (12 декабря)" },
+      { cat: "Brawl Stars", q: "Как называется сезонный боевой пропуск в Brawl Stars?", a: "Brawl Pass" },
+      { cat: "Brawl Stars", q: "Как называется режим, где за каждого побеждённого врага дают звёзды?", a: "Награда за поимку (Bounty)" },
+      { cat: "Brawl Stars", q: "С какого года платный Brawl Pass перестал продаваться за гемы?", a: "2024" },
+      { cat: "Brawl Stars", q: "Какой боец-ребёнок с шариком оставляет после себя призраков-духов?", a: "Гас (Gus)" },
+      { cat: "Brawl Stars", q: "Как называется соревновательный режим с банами бойцов и рангами?", a: "Ранговый бой (Ranked)" },
+      { cat: "Brawl Stars", q: "Сколько всего классов бойцов выделено в Brawl Stars?", a: "7" },
+      { cat: "Brawl Stars", q: "В каком году Brawl Stars официально вышел в материковом Китае?", a: "2020" },
+
+      // Clash Royale (20)
+      { cat: "Clash Royale", q: "В каком году состоялся глобальный релиз Clash Royale?", a: "2016" },
+      { cat: "Clash Royale", q: "Какой ресурс тратится на высадку карт во время боя?", a: "Эликсир (Elixir)" },
+      { cat: "Clash Royale", q: "Какой максимальный запас эликсира может накопиться на шкале?", a: "10" },
+      { cat: "Clash Royale", q: "Сколько башен у каждого игрока в начале обычного боя 1 на 1?", a: "3 (2 башни принцесс и 1 короля)" },
+      { cat: "Clash Royale", q: "Спин-оффом какой знаменитой игры является Clash Royale?", a: "Clash of Clans" },
+      { cat: "Clash Royale", q: "Как называется первая арена на Пути трофеев?", a: "Гоблинский стадион" },
+      { cat: "Clash Royale", q: "Сколько карт входит в стандартную боевую колоду?", a: "8" },
+      { cat: "Clash Royale", q: "Какой всадник перепрыгивает реку и бежит прямо к башням противника?", a: "Всадник на кабане (Hog Rider)" },
+      { cat: "Clash Royale", q: "Сколько минут длится основное время обычного матча?", a: "3 минуты" },
+      { cat: "Clash Royale", q: "Сколько времени длится стандартный овертайм в обычном бою?", a: "1 минута" },
+      { cat: "Clash Royale", q: "Какая классическая редкость карт идёт сразу выше эпической?", a: "Легендарная" },
+      { cat: "Clash Royale", q: "Как называется механика усиленных версий карт с новым обликом и способностью?", a: "Эволюция карт" },
+      { cat: "Clash Royale", q: "Какая башня является главной и её уничтожение сразу даёт победу?", a: "Башня короля" },
+      { cat: "Clash Royale", q: "В каком месяце 2016 года вышел глобальный релиз Clash Royale?", a: "Март (2 марта)" },
+      { cat: "Clash Royale", q: "Какое дешёвое заклинание мгновенно бьёт током по области и сбрасывает атаку?", a: "Разряд (Zap)" },
+      { cat: "Clash Royale", q: "Сколько всего корон нужно выбить для мгновенной победы в бою?", a: "3 короны" },
+      { cat: "Clash Royale", q: "Какой гигантский воин в чёрной броне с рогами известен фразой «Баттерфляй»?", a: "П.Е.К.К.А. (P.E.K.K.A)" },
+      { cat: "Clash Royale", q: "Как называется командный режим, где играют двое на двое?", a: "2 на 2 (2v2)" },
+      { cat: "Clash Royale", q: "Какие башни защищают левый и правый фланги арены?", a: "Башни принцесс" },
+      { cat: "Clash Royale", q: "Что происходит, если игрок разрушает главную башню короля соперника?", a: "Мгновенная победа (3 короны)" },
+
+      // Столицы (20)
+      { cat: "Столицы", q: "Столица США?", a: "Вашингтон" },
+      { cat: "Столицы", q: "Столица Австралии?", a: "Канберра" },
+      { cat: "Столицы", q: "Столица Канады?", a: "Оттава" },
+      { cat: "Столицы", q: "Столица Бразилии?", a: "Бразилиа" },
+      { cat: "Столицы", q: "Столица Японии?", a: "Токио" },
+      { cat: "Столицы", q: "Столица Южной Кореи?", a: "Сеул" },
+      { cat: "Столицы", q: "Столица Германии?", a: "Берлин" },
+      { cat: "Столицы", q: "Столица Франции?", a: "Париж" },
+      { cat: "Столицы", q: "Столица Италии?", a: "Рим" },
+      { cat: "Столицы", q: "Столица Испании?", a: "Мадрид" },
+      { cat: "Столицы", q: "Столица Великобритании?", a: "Лондон" },
+      { cat: "Столицы", q: "Столица Турции?", a: "Анкара" },
+      { cat: "Столицы", q: "Столица Египта?", a: "Каир" },
+      { cat: "Столицы", q: "Столица Казахстана?", a: "Астана" },
+      { cat: "Столицы", q: "Столица Китая?", a: "Пекин" },
+      { cat: "Столицы", q: "Столица Индии?", a: "Нью-Дели" },
+      { cat: "Столицы", q: "Столица Аргентины?", a: "Буэнос-Айрес" },
+      { cat: "Столицы", q: "Столица Норвегии?", a: "Осло" },
+      { cat: "Столицы", q: "Столица Швеции?", a: "Стокгольм" },
+      { cat: "Столицы", q: "Столица Швейцарии?", a: "Берн" },
+
+      // Разное (20)
+      { cat: "Разное", q: "В каком году вышел первый iPhone?", a: "2007" },
+      { cat: "Разное", q: "В каком году состоялся полный релиз Minecraft?", a: "2011" },
+      { cat: "Разное", q: "Какая планета Солнечной системы самая горячая?", a: "Венера" },
+      { cat: "Разное", q: "Сколько сердец у осьминога?", a: "Три" },
+      { cat: "Разное", q: "Какой химический символ у золота?", a: "Au" },
+      { cat: "Разное", q: "Какая сухопутная птица бегает быстрее всех?", a: "Страус" },
+      { cat: "Разное", q: "Какой газ составляет большую часть атмосферы Земли?", a: "Азот" },
+      { cat: "Разное", q: "В каком году вышел первый фильм «Матрица»?", a: "1999" },
+      { cat: "Разное", q: "Кто написал роман «1984»?", a: "Джордж Оруэлл" },
+      { cat: "Разное", q: "Какой океан самый глубокий на Земле?", a: "Тихий" },
+      { cat: "Разное", q: "Сколько хромосом в норме у человека?", a: "46" },
+      { cat: "Разное", q: "Какой металл остаётся жидким при комнатной температуре?", a: "Ртуть" },
+      { cat: "Разное", q: "В каком году была основана компания Google?", a: "1998" },
+      { cat: "Разное", q: "Как называется ближайшая к Солнцу звезда?", a: "Проксима Центавра" },
+      { cat: "Разное", q: "Какой язык программирования назван в честь комедийной труппы Монти Пайтона?", a: "Python" },
+      { cat: "Разное", q: "В каком году вышел первый фильм «Мстители» от Marvel?", a: "2012" },
+      { cat: "Разное", q: "Сколько струн у классической шестиструнной гитары?", a: "6" },
+      { cat: "Разное", q: "Какая страна считается родиной пиццы?", a: "Италия" },
+      { cat: "Разное", q: "Какую физическую величину измеряют в омах?", a: "Электрическое сопротивление" },
+      { cat: "Разное", q: "Какой материк самый маленький по площади?", a: "Австралия" }
+    ];
+
+    const CAT_COLORS = {
+      "История": "#ffd56b",
+      "Brawl Stars": "#ffea00",
+      "Clash Royale": "#38bdf8",
+      "Столицы": "#4ade80",
+      "Разное": "#f472b6"
+    };
+
+    const REVEAL_PHRASES = [
+      "🔥 Ты секси",
+      "🍒 Wonderful boobs",
+      "🧠 Wonderful brain",
+      "😈 Опасный умник за столом",
+      "💋 Слишком горячо для этого блица",
+      "🥂 Гений с градусом",
+      "👀 Не смотри так, отвечай!"
+    ];
+
+    (function initSnow() {
+      const canvas = document.getElementById("snowCanvas");
+      const ctx = canvas.getContext("2d");
+      let flakes = [];
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+
+      function createFlakes() {
+        const count = Math.min(115, Math.floor((window.innerWidth * window.innerHeight) / 13500));
+        flakes = Array.from({ length: count }, () => ({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: 1.2 + Math.random() * 3.2,
+          vy: 0.7 + Math.random() * 1.6,
+          vx: -0.4 + Math.random() * 0.8,
+          alpha: 0.35 + Math.random() * 0.65
+        }));
+      }
+
+      resize();
+      createFlakes();
+      window.addEventListener("resize", () => {
+        resize();
+        createFlakes();
+      });
+
+      function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const f of flakes) {
+          f.y += f.vy;
+          f.x += f.vx + Math.sin(f.y * 0.015) * 0.25;
+          if (f.y > canvas.height) { f.y = -8; f.x = Math.random() * canvas.width; }
+          if (f.x > canvas.width) f.x = 0;
+          if (f.x < 0) f.x = canvas.width;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+          ctx.fill();
+        }
+        requestAnimationFrame(loop);
+      }
+      loop();
+    })();
+
+    let deck = [];
+    let currentIndex = -1;
+    let totalTime = 20;
+    let remaining = 20;
+    let timerId = null;
+    let isPaused = false;
+    let answered = false;
+    let soundEnabled = true;
+    let musicEnabled = true;
+    let musicDucked = false;
+    let trackIndex = 0;
+    let musicTimerId = null;
+    let musicStep = 0;
+    let audioCtx = null;
+    let musicBus = null;
+
+    // 3 вариации ненавязчивого новогоднего эмбиента (частоты в Гц)
+    const MUSIC_TRACKS = [
+      {
+        name: "Камин",
+        tempoMs: 920,
+        wave: "sine",
+        bellWave: "triangle",
+        gain: 0.032,
+        pattern: [
+          [261.63, 392.00, 659.25],
+          [293.66, 440.00, 587.33],
+          [246.94, 392.00, 523.25],
+          [220.00, 329.63, 493.88],
+          [261.63, 392.00, 783.99],
+          [293.66, 440.00, 659.25],
+          [246.94, 392.00, 587.33],
+          [196.00, 293.66, 523.25]
+        ]
+      },
+      {
+        name: "Лоу-фай",
+        tempoMs: 1120,
+        wave: "triangle",
+        bellWave: "sine",
+        gain: 0.026,
+        pattern: [
+          [220.00, 329.63, 523.25],
+          [196.00, 293.66, 493.88],
+          [174.61, 261.63, 440.00],
+          [196.00, 293.66, 587.33],
+          [220.00, 329.63, 659.25],
+          [246.94, 369.99, 587.33],
+          [196.00, 293.66, 493.88],
+          [164.81, 246.94, 440.00]
+        ]
+      },
+      {
+        name: "Снежок",
+        tempoMs: 1380,
+        wave: "sine",
+        bellWave: "sine",
+        gain: 0.022,
+        pattern: [
+          [261.63, 523.25],
+          [329.63, 783.99],
+          [293.66, 587.33],
+          [392.00, 880.00],
+          [246.94, 493.88],
+          [329.63, 659.25],
+          [220.00, 440.00],
+          [293.66, 783.99]
+        ]
+      }
+    ];
+
+    function getAudioCtx() {
+      try {
+        if (!soundEnabled && !musicEnabled) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          audioCtx = new AC();
+        }
+        if (!musicBus && audioCtx) {
+          musicBus = audioCtx.createGain();
+          musicBus.gain.value = 1;
+          musicBus.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+        return audioCtx;
+      } catch (e) { return null; }
+    }
+
+    function updateMusicDucking() {
+      if (!musicBus || !audioCtx) return;
+      const target = (!musicEnabled || musicDucked) ? 0.0001 : 1;
+      try {
+        musicBus.gain.setTargetAtTime(target, audioCtx.currentTime, 0.18);
+      } catch (e) {}
+    }
+
+    function playAmbientNote(freq, duration, type, vol) {
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx || !musicBus || !musicEnabled) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(musicBus);
+        osc.start(now);
+        osc.stop(now + duration + 0.05);
+      } catch (e) {}
+    }
+
+    function startMusicLoop() {
+      stopMusicLoop();
+      if (!musicEnabled) return;
+      const track = MUSIC_TRACKS[trackIndex];
+      const tick = () => {
+        if (!musicEnabled) return;
+        const chord = track.pattern[musicStep % track.pattern.length];
+        chord.forEach((freq, idx) => {
+          const isBell = idx === chord.length - 1;
+          const vol = isBell ? track.gain * 0.42 : track.gain;
+          const dur = isBell ? 1.4 : (track.tempoMs / 1000) * 1.9;
+          const wave = isBell ? track.bellWave : track.wave;
+          setTimeout(() => playAmbientNote(freq, dur, wave, vol), idx * 140);
+        });
+        musicStep += 1;
+      };
+      tick();
+      musicTimerId = setInterval(tick, track.tempoMs);
+    }
+
+    function stopMusicLoop() {
+      if (musicTimerId) {
+        clearInterval(musicTimerId);
+        musicTimerId = null;
+      }
+    }
+
+    function toggleMusic() {
+      musicEnabled = !musicEnabled;
+      document.getElementById("musicBtn").textContent = musicEnabled ? "🎶 Фон" : "🎶 Тихо";
+      if (musicEnabled) {
+        getAudioCtx();
+        updateMusicDucking();
+        startMusicLoop();
+      } else {
+        updateMusicDucking();
+        stopMusicLoop();
+      }
+    }
+
+    function cycleMusicTrack() {
+      trackIndex = (trackIndex + 1) % MUSIC_TRACKS.length;
+      const track = MUSIC_TRACKS[trackIndex];
+      document.getElementById("trackBtn").textContent = "🎵 " + track.name;
+      musicStep = 0;
+      if (musicEnabled) {
+        getAudioCtx();
+        updateMusicDucking();
+        startMusicLoop();
+      }
+    }
+
+    function playTone(freq, duration, type = "sine", vol = 0.08) {
+      try {
+        if (!soundEnabled) return;
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(vol, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function playTick(secLeft) {
+      if (secLeft <= 5 && secLeft > 0) {
+        playTone(820, 0.08, "sawtooth", 0.1);
+        setTimeout(() => playTone(1080, 0.09, "square", 0.08), 115);
+      } else {
+        const pulse = secLeft % 2 === 0 ? 170 : 225;
+        playTone(pulse, 0.12, "triangle", 0.075);
+      }
+    }
+
+    function playRevealSound() {
+      playTone(523.25, 0.15, "triangle", 0.1);
+      setTimeout(() => playTone(659.25, 0.18, "triangle", 0.1), 90);
+      setTimeout(() => playTone(783.99, 0.3, "triangle", 0.12), 180);
+    }
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function renderHintSVG(cat) {
+      const c = CAT_COLORS[cat] || "#ffd56b";
+      if (cat === "История") {
+        return `<svg viewBox="0 0 320 120" width="280" height="105">
+          <polygon points="160,12 52,40 268,40" fill="${c}" opacity="0.45" stroke="${c}" stroke-width="3"/>
+          <rect x="74" y="40" width="22" height="52" rx="4" fill="${c}" opacity="0.75"/>
+          <rect x="149" y="40" width="22" height="52" rx="4" fill="${c}" opacity="0.75"/>
+          <rect x="224" y="40" width="22" height="52" rx="4" fill="${c}" opacity="0.75"/>
+          <rect x="52" y="92" width="216" height="14" rx="4" fill="${c}" opacity="0.55" stroke="${c}" stroke-width="2.5"/>
+        </svg>`;
+      }
+      if (cat === "Brawl Stars") {
+        return `<svg viewBox="0 0 320 120" width="280" height="105">
+          <polygon points="160,10 180,44 220,50 190,78 197,112 160,94 123,112 130,78 100,50 140,44"
+            fill="${c}" opacity="0.45" stroke="${c}" stroke-width="3.5" stroke-linejoin="round"/>
+          <circle cx="160" cy="62" r="15" fill="#0b0f1a" stroke="${c}" stroke-width="3.5"/>
+          <circle cx="154" cy="59" r="3.5" fill="${c}"/>
+          <circle cx="166" cy="59" r="3.5" fill="${c}"/>
+        </svg>`;
+      }
+      if (cat === "Clash Royale") {
+        return `<svg viewBox="0 0 320 120" width="280" height="105">
+          <path d="M90 92 L74 42 L120 66 L160 20 L200 66 L246 42 L230 92 Z"
+            fill="${c}" opacity="0.45" stroke="${c}" stroke-width="3.5" stroke-linejoin="round"/>
+          <rect x="90" y="92" width="140" height="14" rx="5" fill="${c}" opacity="0.8"/>
+          <circle cx="160" cy="20" r="7" fill="#ffd56b"/>
+        </svg>`;
+      }
+      if (cat === "Столицы") {
+        return `<svg viewBox="0 0 320 120" width="280" height="105">
+          <circle cx="160" cy="60" r="44" fill="${c}" opacity="0.25" stroke="${c}" stroke-width="3.5"/>
+          <ellipse cx="160" cy="60" rx="20" ry="44" fill="none" stroke="${c}" stroke-width="2.5"/>
+          <line x1="116" y1="60" x2="204" y2="60" stroke="${c}" stroke-width="2.5"/>
+          <circle cx="178" cy="46" r="7" fill="#ff4757"/>
+        </svg>`;
+      }
+      return `<svg viewBox="0 0 320 120" width="280" height="105">
+        <ellipse cx="160" cy="60" rx="68" ry="22" fill="none" stroke="${c}" stroke-width="3"/>
+        <ellipse cx="160" cy="60" rx="68" ry="22" transform="rotate(60 160 60)" fill="none" stroke="${c}" stroke-width="3"/>
+        <ellipse cx="160" cy="60" rx="68" ry="22" transform="rotate(120 160 60)" fill="none" stroke="${c}" stroke-width="3"/>
+        <circle cx="160" cy="60" r="11" fill="#ffd56b"/>
+      </svg>`;
+    }
+
+    function showFlirtToast() {
+      const phrase = REVEAL_PHRASES[Math.floor(Math.random() * REVEAL_PHRASES.length)];
+      const toast = document.createElement("div");
+      toast.className = "flirt-toast";
+      toast.textContent = phrase;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 2300);
+    }
+
+    function playTimeoutAnimation() {
+      const overlay = document.getElementById("timeoutOverlay");
+      const video = document.getElementById("timeoutVideo");
+      musicDucked = true;
+      updateMusicDucking();
+      if (!overlay || !video) {
+        document.getElementById("answerBox").classList.remove("hidden");
+        return;
+      }
+      overlay.classList.remove("hidden");
+      video.currentTime = 0;
+      video.muted = !soundEnabled;
+      video.onended = () => closeTimeoutOverlay();
+      const p = video.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          setTimeout(() => closeTimeoutOverlay(), 2200);
+        });
+      }
+    }
+
+    function closeTimeoutOverlay() {
+      const overlay = document.getElementById("timeoutOverlay");
+      const video = document.getElementById("timeoutVideo");
+      if (video) {
+        video.pause();
+        video.currentTime = 0;
+      }
+      if (overlay) overlay.classList.add("hidden");
+      musicDucked = false;
+      updateMusicDucking();
+      document.getElementById("answerBox").classList.remove("hidden");
+      playRevealSound();
+    }
+
+    function startGame() {
+      getAudioCtx();
+      updateMusicDucking();
+      if (musicEnabled && !musicTimerId) startMusicLoop();
+      deck = shuffle(QUESTIONS);
+      currentIndex = -1;
+      document.getElementById("startScreen").classList.add("hidden");
+      document.getElementById("gameScreen").classList.remove("hidden");
+      nextQuestion();
+    }
+
+    function resetGame() {
+      clearInterval(timerId);
+      closeTimeoutOverlay();
+      document.getElementById("answerBox").classList.add("hidden");
+      deck = shuffle(QUESTIONS);
+      currentIndex = -1;
+      nextQuestion();
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById("soundBtn").textContent = soundEnabled ? "🔊 Звук" : "🔇 Выкл";
+      const video = document.getElementById("timeoutVideo");
+      if (video) video.muted = !soundEnabled;
+    }
+
+    function updateTimerUI() {
+      const numEl = document.getElementById("timerNum");
+      const barEl = document.getElementById("progressBar");
+      const pct = Math.max(0, (remaining / totalTime) * 100);
+      numEl.textContent = remaining;
+      barEl.style.width = pct + "%";
+
+      if (remaining <= 5) {
+        numEl.style.color = "#ff4757";
+        barEl.style.backgroundColor = "#ff4757";
+        numEl.classList.add("pulse-danger");
+      } else if (pct <= 55) {
+        numEl.style.color = "#ffea00";
+        barEl.style.backgroundColor = "#ffea00";
+        numEl.classList.remove("pulse-danger");
+      } else {
+        numEl.style.color = "#00e676";
+        barEl.style.backgroundColor = "#00e676";
+        numEl.classList.remove("pulse-danger");
+      }
+    }
+
+    function startTimer() {
+      clearInterval(timerId);
+      isPaused = false;
+      document.getElementById("pauseBtn").textContent = "⏸ Пауза";
+      document.getElementById("timerStatus").textContent = "Идёт отсчёт";
+      updateTimerUI();
+
+      timerId = setInterval(() => {
+        if (isPaused || answered) return;
+        remaining -= 1;
+        updateTimerUI();
+        if (remaining > 0) {
+          playTick(remaining);
+        } else {
+          revealAnswer(false);
+        }
+      }, 1000);
+    }
+
+    function togglePause() {
+      if (answered) return;
+      isPaused = !isPaused;
+      document.getElementById("pauseBtn").textContent = isPaused ? "▶️ Продолжить" : "⏸ Пауза";
+      document.getElementById("timerStatus").textContent = isPaused ? "Пауза" : "Идёт отсчёт";
+    }
+
+    function revealAnswer(manual = true) {
+      if (answered) return;
+      answered = true;
+      clearInterval(timerId);
+      document.getElementById("timerNum").classList.remove("pulse-danger");
+      document.getElementById("timerStatus").textContent = "Время вышло!";
+
+      if (manual) {
+        showFlirtToast();
+        document.getElementById("answerBox").classList.remove("hidden");
+        playRevealSound();
+      } else {
+        playTimeoutAnimation();
+      }
+    }
+
+    function nextQuestion() {
+      clearInterval(timerId);
+      closeTimeoutOverlay();
+      currentIndex += 1;
+      if (currentIndex >= deck.length) {
+        deck = shuffle(QUESTIONS);
+        currentIndex = 0;
+      }
+      const item = deck[currentIndex];
+      const color = CAT_COLORS[item.cat] || "#ffd56b";
+
+      answered = false;
+      totalTime = Math.floor(Math.random() * 21) + 10;
+      remaining = totalTime;
+
+      document.getElementById("counter").textContent = (currentIndex + 1) + " / " + deck.length;
+      document.getElementById("totalTimeBadge").textContent = "Таймер: " + totalTime + " с";
+
+      const pill = document.getElementById("catPill");
+      pill.textContent = item.cat;
+      pill.style.color = color;
+
+      const dot = document.getElementById("garlandDot");
+      dot.style.background = color;
+      dot.style.boxShadow = `0 0 14px ${color}, 0 0 24px #ff4757`;
+
+      document.getElementById("hintBox").innerHTML = renderHintSVG(item.cat);
+      document.getElementById("questionText").textContent = item.q;
+      document.getElementById("answerValue").textContent = item.a;
+      document.getElementById("answerBox").classList.add("hidden");
+
+      startTimer();
+    }
+  </script>
+</body>
+</html>
